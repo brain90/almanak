@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Almanak</title>
+<meta name="claude:search" content="Kalender tahunan linear: dua belas bulan sebagai baris dan tanggal 1 sampai 31 sebagai kolom, dengan libur nasional dan cuti bersama Indonesia 2027. Klik atau seret tanggal untuk menambah agenda berwarna.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161618);--fg:light-dark(#151517,#eee);--mute:light-dark(#77777f,#93939c);--line:light-dark(#ececee,#2a2a2e);--off:light-dark(#f4f4f5,#202024);--void:light-dark(#eeeeef,#27272b);box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:13px Inter,system-ui,sans-serif;padding:14px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;border-radius:8px;padding:7px 11px}
+button:hover{background:var(--off)}
+:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
+header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:18px;margin-right:12px}
+#year{font-size:18px;font-weight:700;min-width:48px;text-align:center}
+.solid,.solid:hover{background:var(--fg);color:var(--bg);font-weight:600}
+.end{margin-left:auto}
+.scroll{overflow-x:auto}
+#cal{min-width:980px;border:1px solid var(--line);border-radius:8px;overflow:hidden;user-select:none}
+.row{display:grid;grid-template-columns:104px repeat(31,minmax(0,1fr))}
+.row>*{grid-row:1;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.name{grid-column:1;padding:0 10px;display:flex;align-items:center;font-weight:600;position:sticky;left:0;background:var(--bg);z-index:2}
+.head>*{padding:8px 0;text-align:center;color:var(--mute);font-weight:500}
+.head .name{padding:8px 10px}
+.day{border-width:0 1px 1px 0;border-radius:0;padding:3px 4px;text-align:left;display:flex;align-items:flex-start;font-size:10px;color:var(--mute);min-height:44px}
+.day.we{background:var(--off)}
+.day.min{color:#dc2626;font-weight:600}
+.day.cuti{background:#f59e0b38}
+.day.libur{background:#dc2626;color:#fff;font-weight:600}
+#info{width:min(420px,92vw);max-height:80vh}
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:#dc2626}
+.legend .c i{background:#f59e0b}
+#list{list-style:none;padding:0}
+#list li{break-inside:avoid;padding:4px 0;display:flex;gap:10px}
+#list b{min-width:52px;color:#dc2626}
+#list li.c b{color:light-dark(#b45309,#fbbf24)}
+.day.today{color:var(--fg);font-weight:700;box-shadow:inset 0 0 0 2px #2563eb}
+.day.sel{background:#2563eb33}
+.dim .day.past{opacity:.4}
+.void{background:var(--void)}
+.ev{align-self:start;z-index:1;height:15px;margin:calc(18px + var(--l)*17px) 1px 2px;padding:0 4px;border:0;border-radius:4px;background:var(--c);color:#fff;font-size:10px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev:hover{background:var(--c);filter:brightness(1.12)}
+dialog{margin:auto;width:min(340px,92vw);padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg)}
+dialog::backdrop{background:#0006}
+form{display:grid;gap:10px}
+label{display:grid;gap:4px;color:var(--mute)}
+label.check{display:flex;gap:8px;align-items:center;color:var(--fg)}
+input:not([type=checkbox]),select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions{display:flex;justify-content:flex-end;gap:6px}
+#del{margin-right:auto;color:#dc2626}
+</style>
+</head>
+<body>
+<header>
+  <h1>Almanak</h1>
+  <button id="prev" aria-label="Tahun sebelumnya">‹</button><span id="year"></span><button id="next" aria-label="Tahun berikutnya">›</button>
+  <button id="today" class="solid">Hari ini</button>
+  <button id="add" class="solid end">+ Tambah agenda</button>
+  <button id="libur">Hari libur</button>
+  <button id="sample"></button>
+  <button id="theme" aria-label="Ganti tema" title="Ganti tema">☀</button>
+  <button id="past" aria-label="Redupkan hari yang lewat" title="Redupkan hari yang lewat">◷</button>
+  <button id="gear" aria-label="Pengaturan" title="Pengaturan">⚙</button>
+</header>
+<div class="scroll"><div id="cal"></div></div>
+<dialog id="info" aria-label="Daftar hari libur">
+  <form method="dialog">
+    <b>Hari libur 2027</b>
+    <div class="legend"><span><i></i>Libur nasional</span><span class="c"><i></i>Cuti bersama</span></div>
+    <ul id="list"></ul>
+    <div class="actions"><button class="solid">Tutup</button></div>
+  </form>
+</dialog>
+
+<dialog id="editor">
+  <form method="dialog" id="form">
+    <label>Judul<input name="title" required maxlength="80" autocomplete="off"></label>
+    <div class="two">
+      <label>Mulai<input type="date" name="start" required min="1000-01-01" max="9999-12-31"></label>
+      <label>Selesai<input type="date" name="end" required min="1000-01-01" max="9999-12-31"></label>
+    </div>
+    <label>Warna<select name="color">
+      <option value="#2563eb">Biru</option><option value="#16a34a">Hijau</option><option value="#dc2626">Merah</option><option value="#d97706">Jingga</option><option value="#7c3aed">Ungu</option>
+    </select></label>
+    <div class="actions">
+      <button type="button" id="del">Hapus</button>
+      <button type="button" id="cancel">Batal</button>
+      <button class="solid">Simpan agenda</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog">
+    <label class="check"><input type="checkbox" id="weekends"> Arsir akhir pekan</label>
+    <label class="check"><input type="checkbox" id="weekdays"> Tampilkan nama hari</label>
+    <div class="actions"><button class="solid">Selesai</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'year-planner';
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const DAYS = ['Mg','Sn','Sl','Rb','Km','Jm','Sb'];
+// SKB 3 Menteri 2027: [bulan-tanggal, nama, cuti bersama]
+const HOLIDAYS = [
+  ['01-01','Tahun Baru Masehi'],['01-05','Isra Mikraj 1448 H'],['02-05','Cuti bersama Imlek',1],['02-06','Tahun Baru Imlek 2578'],
+  ['03-08','Hari Suci Nyepi'],['03-09','Cuti bersama Idulfitri',1],['03-10','Idulfitri 1448 H'],['03-11','Idulfitri 1448 H'],
+  ['03-12','Cuti bersama Idulfitri',1],['03-15','Cuti bersama Idulfitri',1],['03-25','Cuti bersama Wafat Yesus Kristus',1],['03-26','Wafat Yesus Kristus'],
+  ['03-28','Paskah'],['05-01','Hari Buruh Internasional'],['05-06','Kenaikan Yesus Kristus'],['05-17','Iduladha 1448 H'],
+  ['05-18','Cuti bersama Iduladha',1],['05-19','Cuti bersama Waisak',1],['05-20','Hari Raya Waisak 2571 BE'],['06-01','Hari Lahir Pancasila'],
+  ['06-06','Tahun Baru Islam 1449 H'],['08-15','Maulid Nabi Muhammad SAW'],['08-17','Proklamasi Kemerdekaan RI'],['12-24','Cuti bersama Natal',1],
+  ['12-25','Hari Raya Natal'],['12-26','Isra Mikraj 1449 H']
+];
+// Kalender Akademik IPB TA 2026/2027 (Sarjana): [judul, mulai, selesai, warna]
+const B = '#2563eb', G = '#16a34a', R = '#dc2626', O = '#d97706', P = '#7c3aed';
+const IPB = [
+  ['Bayar UKT Genap','2026-12-28','2027-01-06',O],['KKN-T Tahap 2','2026-12-28','2027-02-05',G],
+  ['Perwalian Online I','2027-01-04','2027-01-12',B],['KRS A (Semester 4)','2027-01-12','2027-01-19',B],
+  ['Awal Perkuliahan','2027-01-25','2027-01-25',G],['Perwalian Online II','2027-01-27','2027-01-29',B],
+  ['Wisuda Tahap VII','2027-01-27','2027-01-27',P],['KRS B','2027-02-01','2027-02-05',B],
+  ['Kolokium Terjadwal','2027-02-16','2027-02-26',P],['Libur Lebaran (perkuliahan)','2027-03-01','2027-03-16',O],
+  ['Hari tenang UTS','2027-04-02','2027-04-02',O],['UTS','2027-04-05','2027-04-17',R],
+  ['Seminar Terjadwal','2027-05-03','2027-05-28',P],['Wisuda Tahap VIII','2027-05-12','2027-05-12',P],
+  ['Ujian Tugas Akhir','2027-05-18','2027-06-30',P],['Hari tenang UAS','2027-06-15','2027-06-15',O],
+  ['UAS','2027-06-16','2027-06-29',R],['Wisuda Tahap IX','2027-06-16','2027-06-16',P],
+  ['Kuliah Alih Tahun','2027-07-05','2027-08-13',G],['KKN-T Tahap 1','2027-07-05','2027-08-13',G],
+  ['Batas nilai','2027-07-13','2027-07-13',R],['Wisuda Tahap X','2027-07-14','2027-07-14',P],
+  ['Pengumuman evaluasi','2027-07-27','2027-07-27',B]
+];
+const isSample = ev => String(ev.id).startsWith('ipb-');
+const holiday = new Map(HOLIDAYS.map(([d, name, cuti]) => [`2027-${d}`, { name, cuti }]));
+const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const now = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()); };
+
+let db = { events: [], theme: '', dim: false, weekends: true, weekdays: true };
+try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+
+let year = new Date().getFullYear(), editing = null, drag = null, pointer = '';
+
+function el(tag, cls, text, col) {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.textContent = text;
+  if (col) e.style.gridColumn = col;
+  if (tag === 'button') e.type = 'button';
+  return e;
+}
+
+function render() {
+  const today = now(), frag = document.createDocumentFragment();
+  $('year').textContent = year;
+  $('sample').textContent = db.events.some(isSample) ? 'Hapus contoh IPB' : 'Muat contoh IPB';
+  if (db.theme) document.documentElement.dataset.theme = db.theme;
+  $('cal').classList.toggle('dim', db.dim);
+  $('past').setAttribute('aria-pressed', db.dim);
+
+  const head = el('div', 'row head', '');
+  head.append(el('div', 'name', 'Bulan'));
+  for (let d = 1; d <= 31; d++) head.append(el('div', '', d, d + 1));
+  frag.append(head);
+
+  const events = [...db.events].sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
+
+  MONTHS.forEach((month, m) => {
+    const row = el('div', 'row', ''), length = new Date(year, m + 1, 0).getDate();
+    row.append(el('div', 'name', month));
+
+    for (let d = 1; d <= 31; d++) {
+      if (d > length) { row.append(el('div', 'void', '', d + 1)); continue; }
+      const date = iso(year, m, d), wd = new Date(year, m, d).getDay();
+      const cell = el('button', 'day', db.weekdays ? DAYS[wd] : '', d + 1);
+      cell.dataset.date = date;
+      const h = holiday.get(date);
+      cell.title = h?.name ?? '';
+      cell.setAttribute('aria-label', `Tambah agenda ${d} ${month} ${year}${h ? `, ${h.name}` : ''}`);
+      cell.classList.toggle('min', wd === 0);
+      if (h) cell.classList.add(h.cuti ? 'cuti' : 'libur');
+      cell.classList.toggle('we', db.weekends && (wd === 0 || wd === 6));
+      cell.classList.toggle('today', date === today);
+      cell.classList.toggle('past', date < today);
+      row.append(cell);
+    }
+
+    const first = iso(year, m, 1), last = iso(year, m, length), lanes = [];
+    for (const ev of events) {
+      if (ev.end < first || ev.start > last) continue;
+      const from = ev.start < first ? 1 : +ev.start.slice(8);
+      const to = ev.end > last ? length : +ev.end.slice(8);
+      let lane = lanes.findIndex(end => end < from);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = to;
+      const bar = el('button', 'ev', ev.title, `${from + 1} / ${to + 2}`);
+      bar.title = `${ev.title} (${ev.start} s.d. ${ev.end})`;
+      bar.style.setProperty('--l', lane);
+      bar.style.setProperty('--c', ev.color);
+      bar.onclick = () => open(ev);
+      row.append(bar);
+    }
+    row.style.gridTemplateRows = `minmax(${Math.max(44, 20 + lanes.length * 17)}px,auto)`;
+    frag.append(row);
+  });
+  $('cal').replaceChildren(frag);
+  $('list').replaceChildren(...(year === 2027 ? HOLIDAYS : []).map(([d, name, cuti]) => {
+    const li = el('li', cuti ? 'c' : '', '');
+    li.append(el('b', '', `${+d.slice(3)} ${MONTHS[d.slice(0, 2) - 1].slice(0, 3)}`), el('span', '', name));
+    return li;
+  }));
+  if (year !== 2027) $('list').append(el('li', '', 'Data libur hanya tersedia untuk 2027.'));
+}
+
+function open(ev, start = now(), end = start) {
+  editing = ev;
+  const f = $('form').elements;
+  f.title.value = ev?.title ?? '';
+  f.start.value = ev?.start ?? start;
+  f.end.value = ev?.end ?? end;
+  f.color.value = ev?.color ?? '#2563eb';
+  $('del').hidden = !ev;
+  $('editor').showModal();
+}
+
+const paint = () => {
+  const [a, b] = drag ? [...drag].sort() : [];
+  document.querySelectorAll('.day').forEach(c => c.classList.toggle('sel', c.dataset.date >= a && c.dataset.date <= b));
+};
+
+$('cal').onpointerdown = e => {
+  pointer = e.pointerType;
+  const date = e.target.dataset.date;
+  if (date && pointer === 'mouse' && !e.button) { drag = [date, date]; paint(); }
+};
+$('cal').onpointerover = e => {
+  const date = e.target.dataset.date;
+  if (drag && date) { drag[1] = date; paint(); }
+};
+addEventListener('pointerup', () => {
+  if (!drag) return;
+  const [a, b] = drag.sort();
+  drag = null;
+  paint();
+  open(null, a, b);
+});
+$('cal').onclick = e => {
+  const date = e.target.dataset.date;
+  if (date && (pointer !== 'mouse' || !e.detail)) open(null, date);
+};
+
+$('form').onsubmit = () => {
+  const data = Object.fromEntries(new FormData($('form')));
+  data.title = data.title.trim() || 'Tanpa judul';
+  if (data.end < data.start) [data.start, data.end] = [data.end, data.start];
+  if (editing) Object.assign(editing, data);
+  else db.events.push({ id: Date.now(), ...data });
+  year = +data.start.slice(0, 4);
+  save();
+  render();
+};
+$('del').onclick = () => {
+  db.events = db.events.filter(ev => ev !== editing);
+  save();
+  render();
+  $('editor').close();
+};
+$('cancel').onclick = () => $('editor').close();
+$('add').onclick = () => open(null);
+$('libur').onclick = () => $('info').showModal();
+$('sample').onclick = () => {
+  if (db.events.some(isSample)) db.events = db.events.filter(ev => !isSample(ev));
+  else {
+    db.events.push(...IPB.map(([title, start, end, color], i) => ({ id: `ipb-${i}`, title, start, end, color })));
+    year = 2027;
+  }
+  save();
+  render();
+};
+$('prev').onclick = () => { year--; render(); };
+$('next').onclick = () => { year++; render(); };
+$('today').onclick = () => {
+  year = new Date().getFullYear();
+  render();
+  document.querySelector('.today').scrollIntoView({ block: 'nearest', inline: 'center' });
+};
+$('theme').onclick = () => {
+  const dark = db.theme ? db.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  db.theme = dark ? 'light' : 'dark';
+  save();
+  render();
+};
+$('past').onclick = () => { db.dim = !db.dim; save(); render(); };
+$('gear').onclick = () => $('settings').showModal();
+for (const id of ['weekends', 'weekdays']) {
+  $(id).checked = db[id];
+  $(id).onchange = e => { db[id] = e.target.checked; save(); render(); };
+}
+render();
+</script>
+</body>
+</html>
