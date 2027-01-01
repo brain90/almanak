@@ -3,11 +3,7 @@ Kalender &amp; Scheduler. Satu tahun dalam sekali lihat. Lengkap dengan hari lib
 
 Selamat tahun baru 2027. 
 
-Semoga kita segera dianugerahi pemimpin,
-
-yg sayang pada rakyatnya.
-
-dan kita pun sayang kepadanya.
+semoga kita segera dianugerahi pemimpin.<br>yg adil bijaksana. sayang pada rakyatnya.<br>dan kita pun sayang kepadanya.
 
 # default
 ![Alt text](img/2.png)
